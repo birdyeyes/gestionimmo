@@ -1,6 +1,6 @@
 /* GestionImmo — identité « ardoise et laiton » (identique à l'application Android) */
-@font-face { font-family: 'Bricolage'; src: url('polices/bricolage-600.woff2') format('woff2'); font-weight: 600; font-display: swap; }
-@font-face { font-family: 'Bricolage'; src: url('polices/bricolage-700.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Bricolage'; src: url('bricolage-600.woff2') format('woff2'); font-weight: 600; font-display: swap; }
+@font-face { font-family: 'Bricolage'; src: url('bricolage-700.woff2') format('woff2'); font-weight: 700; font-display: swap; }
 
 :root {
   color-scheme: light;
