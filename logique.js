@@ -50,11 +50,37 @@ L.prorataPremierMois = dateDebut => {
   const jours = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
   return (jours - d.getDate() + 1) / jours;
 };
-L.calculerImpaye = (dateDebut, loyerHC, provision, totalPaye, maintenant = Date.now()) => {
+/** Part du mois idx (année × 12 + mois) couverte par la période [debut, fin[ ; fin = 0 : sans fin. */
+L.partMois = (debut, fin, idx) => {
+  const a = Math.floor(idx / 12), m = idx % 12;
+  const d0 = new Date(a, m, 1).getTime(), d1 = new Date(a, m + 1, 1).getTime();
+  const s = Math.max(debut, d0), e = Math.min(fin > 0 ? fin : Infinity, d1);
+  if (e <= s) return 0;
+  return Math.round((e - s) / 864e5) / Math.round((d1 - d0) / 864e5);
+};
+/**
+ * Fin implicite d'un bail : le début du bail suivant sur le même lot (0 s'il n'y en a pas).
+ * Permet de créer le bail du nouveau locataire à l'avance sans compter deux loyers pour le même lot.
+ */
+L.finBail = (b, baux) => {
+  const suivants = baux.filter(x => x.id !== b.id && x.lotId === b.lotId && x.dateDebut > b.dateDebut).map(x => x.dateDebut);
+  return suivants.length ? Math.min(...suivants) : 0;
+};
+/** Bail en vigueur à la date t : actif, commencé, et pas encore remplacé par le bail suivant du lot. */
+L.enVigueur = (b, baux, t = Date.now()) => b.actif && b.dateDebut <= t && !(L.finBail(b, baux) > 0 && L.finBail(b, baux) <= t);
+/** Bail qui donne le loyer d'un lot : celui en vigueur, sinon le prochain bail actif à venir. */
+L.bailDeReference = (lotId, baux, t = Date.now()) => {
+  const du = baux.filter(b => b.lotId === lotId && b.actif);
+  const v = du.filter(b => L.enVigueur(b, baux, t)).sort((x, y) => y.dateDebut - x.dateDebut)[0];
+  return v || du.filter(b => b.dateDebut > t).sort((x, y) => x.dateDebut - y.dateDebut)[0] || null;
+};
+/** Loyers et provisions exigibles (le 1er du mois) jusqu'à aujourd'hui, au prorata du premier et du dernier mois. */
+L.calculerImpaye = (dateDebut, loyerHC, provision, totalPaye, maintenant = Date.now(), fin = 0) => {
   if (dateDebut > maintenant) return { moisEchus: 0, attendu: 0, paye: L.arrondi2(totalPaye), reste: L.arrondi2(-totalPaye) };
-  const d = new Date(dateDebut), f = new Date(maintenant);
-  const mois = Math.max(1, (f.getFullYear() - d.getFullYear()) * 12 + (f.getMonth() - d.getMonth()) + 1);
-  const attendu = L.arrondi2((L.prorataPremierMois(dateDebut) + (mois - 1)) * (loyerHC + provision));
+  const dernier = L.indexMois(fin > 0 ? Math.min(maintenant, fin - 1) : maintenant);
+  let parts = 0, mois = 0;
+  for (let idx = L.indexMois(dateDebut); idx <= dernier; idx++) { const p = L.partMois(dateDebut, fin, idx); if (p > 0) { parts += p; mois++; } }
+  const attendu = L.arrondi2(parts * (loyerHC + provision));
   return { moisEchus: mois, attendu, paye: L.arrondi2(totalPaye), reste: L.arrondi2(attendu - totalPaye) };
 };
 
@@ -73,11 +99,10 @@ L.projeterLoyers = (baux, taux, nbMois = 12, maintenant = Date.now()) => {
     const cible = actuel + k;
     let hc = 0, ch = 0;
     baux.filter(b => b.actif).forEach(b => {
-      const debut = L.indexMois(b.dateDebut);
-      if (cible >= debut) {
-        const prorata = cible === debut ? L.prorataPremierMois(b.dateDebut) : 1;
-        hc += L.loyerHCProjete(b, cible, actuel, taux) * prorata;
-        ch += b.provisionCharges * prorata;
+      const part = L.partMois(b.dateDebut, L.finBail(b, baux), cible);
+      if (part > 0) {
+        hc += L.loyerHCProjete(b, cible, actuel, taux) * part;
+        ch += b.provisionCharges * part;
       }
     });
     res.push({ annee: Math.floor(cible / 12), mois: cible % 12, loyersHC: L.arrondi2(hc), charges: L.arrondi2(ch), total: L.arrondi2(hc) + L.arrondi2(ch) });
@@ -191,9 +216,9 @@ L.calculerBilan = (bien, baux, paiements, prets, taux, revalo, frais, maintenant
     if (idx > debut) dep += chargesMois;
     dep += echParMois.get(idx) || 0;
     if (idx <= actuel) enc += encParMois.get(idx) || 0;
-    else baux.filter(b => b.actif && L.indexMois(b.dateDebut) <= idx).forEach(b => {
-      const prorata = idx === L.indexMois(b.dateDebut) ? L.prorataPremierMois(b.dateDebut) : 1;
-      enc += L.loyerHCProjete(b, idx, actuel, taux) * prorata;
+    else baux.filter(b => b.actif).forEach(b => {
+      const part = L.partMois(b.dateDebut, L.finBail(b, baux), idx);
+      if (part > 0) enc += L.loyerHCProjete(b, idx, actuel, taux) * part;
     });
     const valeur = valeurDepart * Math.pow(1 + revalo / 100, (idx - debut) / 12);
     const pt = { indexMois: idx, encaisse: L.arrondi2(enc), depense: L.arrondi2(dep), netVente: L.arrondi2(valeur * (1 - frais / 100) - capitalRestant(idx)) };

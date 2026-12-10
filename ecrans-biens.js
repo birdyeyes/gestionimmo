@@ -5,10 +5,10 @@
 ECRANS.accueil = () => {
   const D = Donnees.D, maintenant = Date.now(), auj = new Date();
   const actifs = D.baux.filter(b => b.actif);
-  const lotsOccupes = new Set(actifs.map(b => b.lotId)).size;
+  const lotsOccupes = new Set(actifs.filter(b => L.enVigueur(b, D.baux, maintenant)).map(b => b.lotId)).size;
   const encaisse = D.paiements.filter(p => new Date(p.date).getFullYear() === auj.getFullYear()).reduce((t, p) => t + p.montant, 0);
   const impayes = actifs.reduce((t, b) => t + Math.max(0, L.calculerImpaye(b.dateDebut, b.loyerHC, b.provisionCharges,
-    D.paiements.filter(p => p.bailId === b.id).reduce((s, p) => s + p.montant, 0)).reste), 0);
+    D.paiements.filter(p => p.bailId === b.id).reduce((s, p) => s + p.montant, 0), maintenant, L.finBail(b, D.baux)).reste), 0);
   const taux = tauxIndexation();
   const proj = L.projeterLoyers(D.baux, taux);
   const ceMois = proj[0];
@@ -20,7 +20,8 @@ ECRANS.accueil = () => {
   const credit = L.situationCredit(D.prets);
   const rc = L.rentabiliteAvecCredit(cout, loyers, charges, credit);
   const horizon = maintenant + 90 * 864e5;
-  const revisions = actifs.map(b => [b, L.prochainAnniversaire(b.dateDebut)]).filter(x => x[1] <= horizon).sort((a, b) => a[1] - b[1]);
+  const revisions = actifs.map(b => [b, L.prochainAnniversaire(b.dateDebut), L.finBail(b, D.baux)])
+    .filter(x => x[1] <= horizon && !(x[2] > 0 && x[2] <= x[1])).map(x => [x[0], x[1]]).sort((a, b) => a[1] - b[1]);
   const pc = x => cout > 0 ? x / cout * 100 : 0;
 
   return `
@@ -153,7 +154,7 @@ ECRANS.bien = id => {
       ${section('Lots')}
       ${liste(lots.map(l => ({
         titre: l.nom, sous: [l.type, l.surface > 0 ? `${L.versTexte(l.surface)} m²` : '', l.etage].filter(Boolean).join(', '),
-        debut: avatar(l.nom), fin: D.baux.some(x => x.actif && x.lotId === l.id) ? pastilleEnCours() : pastille('Vacant'),
+        debut: avatar(l.nom), fin: D.baux.some(x => x.lotId === l.id && L.enVigueur(x, D.baux)) ? pastilleEnCours() : D.baux.some(x => x.lotId === l.id && x.actif && x.dateDebut > Date.now()) ? pastille('À venir', 'laiton') : pastille('Vacant'),
         action: 'aller', attrs: `data-cible="#/lot-form/${id}/${l.id}"`
       })))}
       <button class="secondaire large" data-action="aller" data-cible="#/lot-form/${id}/0">${ic('ajout')} Ajouter un lot</button>

@@ -206,8 +206,9 @@ const tauxIndexation = () => +R.get('taux_indexation', 2);
 const hypotheses = () => [+R.get('revalorisation', 1), +R.get('frais_revente', 5)];
 const titreEdl = t => t === 'ENTREE' ? "État des lieux d'entrée" : 'État des lieux de sortie';
 const loyersBien = bienId => {
-  const lots = new Set(Donnees.t('lots').filter(l => l.bienId === bienId).map(l => l.id));
-  return Donnees.t('baux').filter(b => b.actif && lots.has(b.lotId)).reduce((t, b) => t + b.loyerHC, 0);
+  // Un seul bail par lot : celui en vigueur, sinon le prochain à venir (pas l'ancien et le nouveau ensemble)
+  const baux = Donnees.t('baux');
+  return Donnees.t('lots').filter(l => l.bienId === bienId).reduce((t, l) => { const b = L.bailDeReference(l.id, baux); return t + (b ? b.loyerHC : 0); }, 0);
 };
 function bilanDuBien(bien) {
   if (!(bien.prixAchat > 0)) return null;

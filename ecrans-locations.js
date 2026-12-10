@@ -165,6 +165,15 @@ A.ouvrirDoc = async (el, e) => {
 };
 
 // ======================= BAUX =======================
+/** État d'un bail : terminé, remplacé par le bail suivant, à venir ou en cours. */
+const pastilleBail = b => {
+  const D = Donnees.D, fin = L.finBail(b, D.baux), t = Date.now();
+  if (!b.actif) return pastille('Terminé');
+  if (b.dateDebut > t) return pastille('À venir', 'laiton');
+  if (fin > 0 && fin <= t) return pastille('À clôturer', 'alerte');
+  if (fin > 0) return pastille(`Jusqu'au ${L.dateFr(fin - 864e5).slice(0, 5)}`, 'positif');
+  return pastilleEnCours();
+};
 ECRANS.baux = () => {
   const D = Donnees.D, filtre = etat.filtreBaux || 'cours';
   const vis = D.baux.filter(b => filtre === 'tous' || (filtre === 'cours' ? b.actif : !b.actif));
@@ -174,7 +183,7 @@ ECRANS.baux = () => {
     ${liste(vis.map(b => {
       const n = nomComplet(Donnees.get('locataires', b.locataireId));
       return { titre: n, sous: libelleLot(Donnees.get('lots', b.lotId)), debut: avatar(n),
-        fin: `<div class="droite"><b>${L.euros(b.loyerHC)}</b>${b.actif ? pastilleEnCours() : pastille('Terminé')}</div>`, action: 'aller', attrs: `data-cible="#/bail/${b.id}"` };
+        fin: `<div class="droite"><b>${L.euros(b.loyerHC)}</b>${pastilleBail(b)}</div>`, action: 'aller', attrs: `data-cible="#/bail/${b.id}"` };
     }))}
     ${fab('ajout', 'Nouveau bail', 'nouveauBail')}</div>`;
 };
@@ -190,7 +199,7 @@ ECRANS['bail-form'] = id => {
       champ('dateDebut', 'Date de début (jj/mm/aaaa)', L.dateFr(b.dateDebut)))}
     ${section('Montants')}${groupe(nombre('loyerHC', 'Loyer mensuel hors charges', b.loyerHC) + nombre('provisionCharges', 'Provision mensuelle sur charges', b.provisionCharges) + nombre('depotGarantie', 'Dépôt de garantie', b.depotGarantie))}
     ${section('Révision du loyer')}${groupe(segments('indiceBail', [['ICC', 'ICC'], ['ILC', 'ILC'], ['IRL', 'IRL']], etat.indice) + nombre('indiceBase', 'Indice de référence du loyer actuel', b.indiceBase, ''))}
-    ${groupe(`<label class="interrupteur"><span><b>Bail en cours</b><small>Désactivez à la fin du bail : il ne comptera plus dans les loyers et les impayés.</small></span><input type="checkbox" name="actif" ${b.actif ? 'checked' : ''}></label>`)}
+    ${groupe(`<label class="interrupteur"><span><b>Bail en cours</b><small>Désactivez à la fin du bail : il ne comptera plus dans les loyers et les impayés. Si vous créez à l'avance le bail du locataire suivant sur ce lot, ce bail s'arrête automatiquement, dans les calculs, la veille de son début.</small></span><input type="checkbox" name="actif" ${b.actif ? 'checked' : ''}></label>`)}
     </div>${enregistrer('sauverBail')}</div>`;
 };
 A.indiceBail = el => { etat.indice = el.dataset.valeur; document.querySelectorAll('[data-action="indiceBail"]').forEach(b => b.classList.toggle('choisi', b === el)); };
@@ -215,9 +224,9 @@ ECRANS.bail = id => {
   const revs = D.revisions.filter(r => r.bailId === id), reguls = D.regularisations.filter(r => r.bailId === id);
   const auj = new Date();
   return `<div class="page">${barre(nomComplet(loc), boutonIcone('edit', 'aller', 'Modifier', `data-cible="#/bail-form/${id}"`) + boutonIcone('suppr', 'supprimerBail', 'Supprimer', `data-id="${id}"`))}
-    <div class="resume"><div class="entre"><b>${esc(libelleLot(lot))}</b>${b.actif ? pastilleEnCours() : pastille('Terminé')}</div>
+    <div class="resume"><div class="entre"><b>${esc(libelleLot(lot))}</b>${pastilleBail(b)}</div>
       <div class="montant-grand">${L.euros(b.loyerHC)}</div><p>de loyer par mois, plus ${L.euros(b.provisionCharges)} de provisions</p>
-      ${ligne('Depuis le', L.dateFr(b.dateDebut))}${ligne('Dépôt de garantie', L.euros(b.depotGarantie))}${ligne(`Indice ${b.typeIndice} de référence`, L.versTexte(b.indiceBase) || 'non renseigné')}</div>
+      ${ligne(b.dateDebut > Date.now() ? 'À partir du' : 'Depuis le', L.dateFr(b.dateDebut))}${L.finBail(b, D.baux) ? ligne('Jusqu\'au', `${L.dateFr(L.finBail(b, D.baux) - 864e5)} (bail suivant)`) : ''}${ligne('Dépôt de garantie', L.euros(b.depotGarantie))}${ligne(`Indice ${b.typeIndice} de référence`, L.versTexte(b.indiceBase) || 'non renseigné')}</div>
     ${section('Documents du bail')}
     ${liste([{ titre: 'Contrat de location', sous: etatDocument(id, DOC_CONTRAT), debut: ic('document', Complements.document(id, DOC_CONTRAT)?.chemin ? 'vert' : 'primaire'), fin: ic('chevron', 'discret'), action: 'aller', attrs: `data-cible="#/contrat/${id}"` },
       { titre: 'Acte de cautionnement', sous: etatDocument(id, DOC_CAUTION), debut: ic('document', Complements.document(id, DOC_CAUTION)?.chemin ? 'vert' : 'primaire'), fin: ic('chevron', 'discret'), action: 'aller', attrs: `data-cible="#/caution/${id}"` }])}
@@ -384,7 +393,7 @@ A.supprimerEdl = () => confirmer('Supprimer cet état des lieux ?', 'Toutes ses 
 ECRANS.impayes = () => {
   const D = Donnees.D;
   const retards = D.baux.filter(b => b.actif).map(b => [b, L.calculerImpaye(b.dateDebut, b.loyerHC, b.provisionCharges,
-    D.paiements.filter(p => p.bailId === b.id).reduce((t, p) => t + p.montant, 0))]).filter(x => x[1].reste > 0).sort((a, b) => b[1].reste - a[1].reste);
+    D.paiements.filter(p => p.bailId === b.id).reduce((t, p) => t + p.montant, 0), Date.now(), L.finBail(b, D.baux))]).filter(x => x[1].reste > 0).sort((a, b) => b[1].reste - a[1].reste);
   return `<div class="page">${barre('Loyers impayés')}
     ${!retards.length ? invitation('ok', 'Tout est à jour', 'Les paiements enregistrés couvrent les loyers et provisions de tous les baux en cours.') : `
       <p class="discret">Total en retard</p><div class="montant-grand rouge">${L.euros(retards.reduce((t, x) => t + x[1].reste, 0))}</div>
