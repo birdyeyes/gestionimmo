@@ -84,12 +84,27 @@ function nouveauPdf() {
   if (!window.jspdf) { annonce('Module PDF indisponible : vérifiez la connexion puis réessayez'); return null; }
   return new window.jspdf.jsPDF({ unit: 'pt', format: 'a4' });
 }
+async function telechargerPdf(blob, nom) {
+  if (window.showSaveFilePicker) {   // Chrome / Edge sur ordinateur : choix du dossier et du nom
+    try {
+      const h = await showSaveFilePicker({ suggestedName: nom, types: [{ description: 'Document PDF', accept: { 'application/pdf': ['.pdf'] } }] });
+      const w = await h.createWritable(); await w.write(blob); await w.close();
+      annonce('PDF enregistré'); return;
+    } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const url = URL.createObjectURL(blob), a = document.createElement('a');   // autres navigateurs : dossier Téléchargements
+  a.href = url; a.download = nom; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  annonce('PDF téléchargé');
+}
 async function partagerPdf(doc, nom) {
   const blob = doc.output('blob'), fichier = new File([blob], nom, { type: 'application/pdf' });
-  if (navigator.canShare && navigator.canShare({ files: [fichier] })) {
-    try { await navigator.share({ files: [fichier], title: nom }); return; } catch (e) { if (e.name === 'AbortError') return; }
-  }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nom; a.click();
+  const partage = navigator.canShare && navigator.canShare({ files: [fichier] });
+  const ouvrir = () => { const url = URL.createObjectURL(blob); window.open(url, '_blank'); setTimeout(() => URL.revokeObjectURL(url), 60000); };
+  const boutons = [{ texte: 'Ouvrir', action: ouvrir }];
+  if (partage) boutons.push({ texte: 'Partager', action: () => { navigator.share({ files: [fichier], title: nom }).catch(() => {}); } });
+  boutons.push({ texte: 'Télécharger', principal: true, action: () => { telechargerPdf(blob, nom); } });
+  dialogue('Document PDF', `<p>${esc(nom)}</p>`, boutons);
 }
 A.quittance = async el => {
   const p = Donnees.get('paiements', +el.dataset.id), b = Donnees.get('baux', p.bailId);
