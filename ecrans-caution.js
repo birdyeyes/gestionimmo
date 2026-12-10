@@ -148,7 +148,7 @@ A.pdfCaution = async () => {
 
   place(480);   // la mention et son cadre restent sur la même page
   titre('5. MENTION APPOSÉE PAR LA CAUTION (article 2297 du Code civil)');
-  texte('À peine de nullité de son engagement, la caution appose elle-même, dans le cadre ci-dessous, la mention suivante :', { apres: 3 });
+  texte('Important : la caution doit recopier elle-même, à la main, le texte ci-dessous dans le cadre prévu. Sans cette mention écrite de sa main, l\'acte de cautionnement n\'est pas valable (article 2297 du Code civil).', { gras: true, apres: 3 });
   texte(`« Je m'engage en qualité de caution à payer à ${bl.nom || '[nom du bailleur]'} ce que lui doit ${locataires.join(' et ')} en cas de défaillance de ${locataires.length > 1 ? 'ceux-ci' : 'celui-ci'}, dans la limite de ${L.euros(montant)} (${L.enLettres(montant)}) en principal et accessoires${solidaire ? `, sans pouvoir exiger de ${bl.nom || 'ce dernier'} qu'il poursuive d'abord ${locataires.length > 1 ? 'les locataires' : 'le locataire'} ou, en cas de pluralité de cautions, qu'il divise ses poursuites entre les cautions` : ''}${indeterminee ? '' : `, et ce jusqu'au ${L.dateFr(finEngagement)}`}. »`, { x: M + 10, gras: true });
   place(300); y += 6;
   doc.setDrawColor(150); doc.rect(M, y, LARG - 2 * M, 290);
