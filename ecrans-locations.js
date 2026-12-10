@@ -222,6 +222,7 @@ ECRANS.bail = id => {
     ${liste([{ titre: 'Contrat de location', sous: etatDocument(id, DOC_CONTRAT), debut: ic('document', Complements.document(id, DOC_CONTRAT)?.chemin ? 'vert' : 'primaire'), fin: ic('chevron', 'discret'), action: 'aller', attrs: `data-cible="#/contrat/${id}"` },
       { titre: 'Acte de cautionnement', sous: etatDocument(id, DOC_CAUTION), debut: ic('document', Complements.document(id, DOC_CAUTION)?.chemin ? 'vert' : 'primaire'), fin: ic('chevron', 'discret'), action: 'aller', attrs: `data-cible="#/caution/${id}"` }])}
     ${blocPieces('bail', id)}
+    <button class="principal large" data-action="envoyerDossier">${ic('mail')} Envoyer le dossier de location</button>
     ${section('Paiements')}
     <div id="form-pai">${groupe(`<div class="deux">${champ('date', 'Date de réception', L.dateFr(Date.now()))}${champ('periode', 'Période (aaaa-mm)', `${auj.getFullYear()}-${L.deux(auj.getMonth() + 1)}`)}</div>` +
       nombre('montant', 'Montant reçu', b.loyerHC + b.provisionCharges) + `<button class="principal" data-action="ajouterPaiement">${ic('ajout')} Enregistrer le paiement</button>
