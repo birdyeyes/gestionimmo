@@ -202,12 +202,12 @@ function blocPieces(cible, cibleId) {
     ${liste(ps.map(p => ({
       titre: p.type === 'Autre' ? p.nom : p.type,
       sous: [p.type === 'Autre' ? '' : p.nom, p.dateDocument ? `document du ${L.dateFr(p.dateDocument)}` : `ajouté le ${L.dateFr(p.dateAjout)}`].filter(Boolean).join('\n'),
-      debut: ic('document', 'primaire'), fin: boutonIcone('suppr', 'supprimerPiece', 'Supprimer', `data-id="${p.id}" data-cible="${cible}" data-cible-id="${cibleId}"`),
+      debut: ic('document', 'primaire'), fin: boutonIcone('suppr', 'supprimerDocument', 'Supprimer', `data-id="${p.id}" data-cible="${cible}" data-cible-id="${cibleId}"`),
       action: 'ouvrirPiece', attrs: `data-id="${p.id}"`
     })))}
     ${cible === 'bail' ? '<p class="etiquette">Autres documents (attestation d\'assurance, état des lieux signé, avenant...)</p>' : ''}
-    <div class="deux"><button class="secondaire" data-action="ajoutPiece" data-mode="fichier" data-cible="${cible}" data-cible-id="${cibleId}">${ic('fichier')} Fichier</button>
-    <button class="secondaire" data-action="ajoutPiece" data-mode="photo" data-cible="${cible}" data-cible-id="${cibleId}">${ic('photo')} Photos</button></div>
+    <div class="deux"><button class="secondaire" data-action="ajoutDocument" data-mode="fichier" data-cible="${cible}" data-cible-id="${cibleId}">${ic('fichier')} Fichier</button>
+    <button class="secondaire" data-action="ajoutDocument" data-mode="photo" data-cible="${cible}" data-cible-id="${cibleId}">${ic('photo')} Photos</button></div>
     <p class="discret petit">Plusieurs photos (les pages d'un document) sont réunies en un seul PDF.</p></div>`;
 }
 function rafraichirPieces(cible, cibleId) {
@@ -227,7 +227,7 @@ function alertesPiecesLot(lotId, dateRef = Date.now()) {
   }
   return a;
 }
-A.ajoutPiece = el => {
+A.ajoutDocument = el => {
   const cible = el.dataset.cible, cibleId = +el.dataset.cibleId, mode = el.dataset.mode;
   const types = cible === 'lot' ? TYPES_PIECES_LOT : TYPES_PIECES_BAIL;
   const presents = new Set(Complements.pieces(cible, cibleId).map(p => p.type));
@@ -245,7 +245,7 @@ A.ajoutPiece = el => {
     } }]);
 };
 A.ouvrirPiece = (el, e) => { if (e.target.closest('button')) return; const p = Complements.piece(el.dataset.id); if (p) ouvrirPiece(p.chemin); };
-A.supprimerPiece = (el, e) => {
+A.supprimerDocument = (el, e) => {
   e.stopPropagation();
   const p = Complements.piece(el.dataset.id); if (!p) return;
   confirmer('Supprimer ce document ?', `« ${p.type === 'Autre' ? p.nom : p.type} » sera effacé de l'application et de OneDrive.`, async () => {
