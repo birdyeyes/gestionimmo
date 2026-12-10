@@ -91,8 +91,8 @@ A.pdfCaution = async () => {
   const M = 50, LARG = 595, HAUT = 842, BAS = 780;
   let y = 60;
   const place = h => { if (y + h > BAS) { doc.addPage(); y = 60; } };
-  const texte = (t, { gras = false, taille = 10, x = M, gris = false, apres = 0 } = {}) => {
-    doc.setFont('helvetica', gras ? 'bold' : 'normal'); doc.setFontSize(taille); doc.setTextColor(gris ? 90 : 0);
+  const texte = (t, { gras = false, italique = false, taille = 10, x = M, gris = false, apres = 0 } = {}) => {
+    doc.setFont('helvetica', gras ? 'bold' : italique ? 'italic' : 'normal'); doc.setFontSize(taille); doc.setTextColor(gris ? 90 : 0);
     const h = taille * 1.4;
     doc.splitTextToSize(txt(t), LARG - x - M).forEach(li => { place(h); doc.text(li, x, y); y += h; });
     doc.setTextColor(0); y += apres;
@@ -148,8 +148,8 @@ A.pdfCaution = async () => {
 
   place(515);   // la mention et son cadre restent sur la même page
   titre('5. MENTION APPOSÉE PAR LA CAUTION (article 2297 du Code civil)');
-  texte('Important : la caution doit recopier elle-même, à la main, le texte ci-dessous dans le cadre prévu. Sans cette mention écrite de sa main, l\'acte de cautionnement n\'est pas valable (article 2297 du Code civil).', { gras: true, apres: 36 });
-  texte(`« Je m'engage en qualité de caution à payer à ${bl.nom || '[nom du bailleur]'} ce que lui doit ${locataires.join(' et ')} en cas de défaillance de ${locataires.length > 1 ? 'ceux-ci' : 'celui-ci'}, dans la limite de ${L.euros(montant)} (${L.enLettres(montant)}) en principal et accessoires${solidaire ? `, sans pouvoir exiger de ${bl.nom || 'ce dernier'} qu'il poursuive d'abord ${locataires.length > 1 ? 'les locataires' : 'le locataire'} ou, en cas de pluralité de cautions, qu'il divise ses poursuites entre les cautions` : ''}${indeterminee ? '' : `, et ce jusqu'au ${L.dateFr(finEngagement)}`}. »`, { x: M + 10, gras: true });
+  texte('Important : la caution doit recopier elle-même, à la main, le texte ci-dessous dans le cadre prévu. Sans cette mention écrite de sa main, l\'acte de cautionnement n\'est pas valable (article 2297 du Code civil).', { gras: true, apres: 22 });
+  texte(`« Je m'engage en qualité de caution à payer à ${bl.nom || '[nom du bailleur]'} ce que lui doit ${locataires.join(' et ')} en cas de défaillance de ${locataires.length > 1 ? 'ceux-ci' : 'celui-ci'}, dans la limite de ${L.euros(montant)} (${L.enLettres(montant)}) en principal et accessoires${solidaire ? `, sans pouvoir exiger de ${bl.nom || 'ce dernier'} qu'il poursuive d'abord ${locataires.length > 1 ? 'les locataires' : 'le locataire'} ou, en cas de pluralité de cautions, qu'il divise ses poursuites entre les cautions` : ''}${indeterminee ? '' : `, et ce jusqu'au ${L.dateFr(finEngagement)}`}. »`, { x: M + 10, italique: true });
   place(300); y += 6;
   doc.setDrawColor(150); doc.rect(M, y, LARG - 2 * M, 290);
   doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(120); doc.text(txt('Mention écrite par la caution'), M + 6, y + 12); doc.setTextColor(0);
