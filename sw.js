@@ -1,7 +1,7 @@
 /* GestionImmo — fonctionnement hors ligne : l'application est mise en cache, OneDrive reste en ligne. */
-const CACHE = 'gestionimmo-v13';
+const CACHE = 'gestionimmo-v14';
 const FICHIERS = ['./', 'index.html', 'styles.css', 'manifest.webmanifest', 'logique.js', 'donnees.js', 'onedrive.js', 'noyau.js',
-  'ecrans-biens.js', 'ecrans-locations.js', 'ecrans-contrat.js', 'ecrans-caution.js', 'complements.js', 'dossier.js', 'reglages.js', 'bricolage-600.woff2', 'bricolage-700.woff2',
+  'ecrans-biens.js', 'ecrans-locations.js', 'ecrans-contrat.js', 'ecrans-caution.js', 'complements.js', 'signatures.js', 'dossier.js', 'reglages.js', 'bricolage-600.woff2', 'bricolage-700.woff2',
   'icone-192.png', 'icone-512.png', 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js'];
 // cache: 'reload' : télécharge les fichiers à neuf, sans reprendre une copie gardée par le navigateur

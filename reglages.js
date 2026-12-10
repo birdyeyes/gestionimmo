@@ -194,7 +194,11 @@ A.pdfEdl = async () => {
   place(130); y += 20; texte(`Fait le ${L.dateFr(Date.now())}, en deux exemplaires.`); y += 10;
   doc.setFont('helvetica', 'bold'); doc.text(txt('Le bailleur' + (bl.nom ? ` (${bl.nom})` : '')), M, y); doc.text(txt(`Le locataire (${nomComplet(loc)})`), LARG / 2 + 10, y); y += 8;
   doc.setDrawColor(150); doc.rect(M, y, LARG / 2 - 10 - M, 70); doc.rect(LARG / 2 + 10, y, LARG / 2 - 10 - M, 70);
-  await partagerPdf(doc, `edl-${entree ? 'entree' : 'sortie'}-${nomComplet(loc)}.pdf`.replace(/[^A-Za-z0-9.-]/g, '_'));
+  const nomPdf = `edl-${entree ? 'entree' : 'sortie'}-${nomComplet(loc)}.pdf`.replace(/[^A-Za-z0-9.-]/g, '_');
+  // Signatures faites sur l'écran (si l'état des lieux n'a pas changé depuis)
+  const signe = await dessinerSignaturesEdl(doc, e, { bailleur: [M, y, LARG / 2 - 10 - M, 70], locataire: [LARG / 2 + 10, y, LARG / 2 - 10 - M, 70] });
+  if (signe) { await rangerEdlSigne(e, doc.output('blob'), nomPdf); annonce('PDF signé rangé dans les documents du bail'); }
+  await partagerPdf(doc, nomPdf);
 };
 
 // ======================= DÉMARRAGE =======================

@@ -18,7 +18,7 @@ const DOC_CONTRAT = 'Contrat de location', DOC_CAUTION = 'Acte de cautionnement'
 const Complements = {
   FICHIER: 'gestion-immo-web.json',
   D: null,
-  vide: () => ({ format: 1, contrats: {}, cautions: {}, pieces: {} }),
+  vide: () => ({ format: 1, contrats: {}, cautions: {}, pieces: {}, signaturesEdl: {} }),
 
   async charger() {
     const d = await Donnees._op('kv', 'readonly', s => s.get('complements'));
@@ -73,13 +73,15 @@ const Complements = {
     return this.sauverPiece(p);
   },
   chemins() {
-    return Object.values(this.D.pieces).filter(p => !p.supprime).flatMap(p => [p.chemin, p.cheminGenere]).filter(Boolean);
+    return [...Object.values(this.D.pieces).filter(p => !p.supprime).flatMap(p => [p.chemin, p.cheminGenere]),
+      ...Object.values(this.D.signaturesEdl || {}).flatMap(s => [s.bailleur && s.bailleur.chemin, s.locataire && s.locataire.chemin])].filter(Boolean);
   },
 
   // ---------- Synchronisation OneDrive ----------
   fusionner(distant) {
     let change = false;
-    ['contrats', 'cautions', 'pieces'].forEach(s => {
+    ['contrats', 'cautions', 'pieces', 'signaturesEdl'].forEach(s => {
+      this.D[s] = this.D[s] || {};
       Object.entries((distant && distant[s]) || {}).forEach(([k, v]) => {
         const l = this.D[s][k];
         if (!l || (v.maj || 0) > (l.maj || 0)) {

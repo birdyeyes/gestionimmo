@@ -336,6 +336,7 @@ ECRANS.edl = id => {
       }).join('')).join('')}
     <button class="secondaire large" data-action="ajoutPiece">${ic('ajout')} Ajouter une pièce</button>
     ${section('Observations générales')}<div data-saisie="enteteEdl">${champ('observations', 'Observations', e.observations, { multi: true })}</div>
+    ${blocSignaturesEdl(e)}
     <p class="discret petit">Les saisies sont enregistrées automatiquement. Le bouton PDF génère le document à signer et à partager.</p></div>`;
 };
 let minuterie;
