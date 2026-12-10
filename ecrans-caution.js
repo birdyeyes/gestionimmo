@@ -146,9 +146,9 @@ A.pdfCaution = async () => {
   titre('4. INFORMATION DE LA CAUTION');
   texte('Conformément à l\'article 22-1 de la loi du 6 juillet 1989, le bailleur remet à la caution un exemplaire du contrat de location. La caution reconnaît l\'avoir reçu et avoir pris connaissance du montant du loyer et de ses conditions de révision tels qu\'ils figurent au contrat.');
 
-  place(480);   // la mention et son cadre restent sur la même page
+  place(515);   // la mention et son cadre restent sur la même page
   titre('5. MENTION APPOSÉE PAR LA CAUTION (article 2297 du Code civil)');
-  texte('Important : la caution doit recopier elle-même, à la main, le texte ci-dessous dans le cadre prévu. Sans cette mention écrite de sa main, l\'acte de cautionnement n\'est pas valable (article 2297 du Code civil).', { gras: true, apres: 3 });
+  texte('Important : la caution doit recopier elle-même, à la main, le texte ci-dessous dans le cadre prévu. Sans cette mention écrite de sa main, l\'acte de cautionnement n\'est pas valable (article 2297 du Code civil).', { gras: true, apres: 36 });
   texte(`« Je m'engage en qualité de caution à payer à ${bl.nom || '[nom du bailleur]'} ce que lui doit ${locataires.join(' et ')} en cas de défaillance de ${locataires.length > 1 ? 'ceux-ci' : 'celui-ci'}, dans la limite de ${L.euros(montant)} (${L.enLettres(montant)}) en principal et accessoires${solidaire ? `, sans pouvoir exiger de ${bl.nom || 'ce dernier'} qu'il poursuive d'abord ${locataires.length > 1 ? 'les locataires' : 'le locataire'} ou, en cas de pluralité de cautions, qu'il divise ses poursuites entre les cautions` : ''}${indeterminee ? '' : `, et ce jusqu'au ${L.dateFr(finEngagement)}`}. »`, { x: M + 10, gras: true });
   place(300); y += 6;
   doc.setDrawColor(150); doc.rect(M, y, LARG - 2 * M, 290);
