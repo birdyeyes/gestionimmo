@@ -152,7 +152,7 @@ img.plein { width: 100%; max-height: 75vh; object-fit: contain; display: block; 
 .champ .message { font-size: 12px; padding-left: 4px; min-height: 0; }
 .champ .message:empty { display: none; }
 .champ.erreur .saisie { border-color: var(--rouge); } .champ.erreur .message { color: var(--rouge); }
-.deux { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.deux { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
 .puces { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0; }
 .puce { border: 1px solid var(--contour-fort); background: transparent; border-radius: 10px; padding: 7px 12px; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
 .puce .ic { width: 14px; height: 14px; }

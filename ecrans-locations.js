@@ -218,6 +218,8 @@ ECRANS.bail = id => {
     <div class="resume"><div class="entre"><b>${esc(libelleLot(lot))}</b>${b.actif ? pastilleEnCours() : pastille('Terminé')}</div>
       <div class="montant-grand">${L.euros(b.loyerHC)}</div><p>de loyer par mois, plus ${L.euros(b.provisionCharges)} de provisions</p>
       ${ligne('Depuis le', L.dateFr(b.dateDebut))}${ligne('Dépôt de garantie', L.euros(b.depotGarantie))}${ligne(`Indice ${b.typeIndice} de référence`, L.versTexte(b.indiceBase) || 'non renseigné')}</div>
+    ${section('Contrat de location')}
+    ${liste([{ titre: 'Bail d\'habitation (logement vide)', sous: 'Compléter les mentions et générer le contrat en PDF', debut: ic('document', 'primaire'), fin: ic('chevron', 'discret'), action: 'aller', attrs: `data-cible="#/contrat/${id}"` }])}
     ${section('Paiements')}
     <div id="form-pai">${groupe(`<div class="deux">${champ('date', 'Date de réception', L.dateFr(Date.now()))}${champ('periode', 'Période (aaaa-mm)', `${auj.getFullYear()}-${L.deux(auj.getMonth() + 1)}`)}</div>` +
       nombre('montant', 'Montant reçu', b.loyerHC + b.provisionCharges) + `<button class="principal" data-action="ajouterPaiement">${ic('ajout')} Enregistrer le paiement</button>
