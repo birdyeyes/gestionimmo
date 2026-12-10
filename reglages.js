@@ -26,7 +26,9 @@ ECRANS.reglages = () => {
       champ('nom', 'Nom du bailleur', b.nom) + champ('adresse', 'Adresse du bailleur', b.adresse) + '<button class="principal" data-action="sauverBailleur">Enregistrer l\'identité</button>')}</div>
     ${section('Sauvegarde')}${groupe(`<p>Fichier au même format que l'application Android : vous pouvez restaurer ici une sauvegarde faite sur le téléphone, et inversement. Les photos ne sont pas incluses.</p>
       <button class="principal" data-action="exporter">Exporter une sauvegarde</button><button class="secondaire" data-action="importer">Restaurer depuis un fichier</button>`)}
-    <p class="discret petit centre">GestionImmo, version web</p></div>`;
+    ${section('Version')}${groupe(`<p>GestionImmo, version web <b id="version-appli">…</b></p>
+      <button class="secondaire" data-action="forcerMiseAJour">Forcer la mise à jour</button>
+      <p class="discret petit">Recharge l'application depuis internet. Vos données restent sur l'appareil.</p>`)}</div>`;
 };
 A.theme = el => { R.set('theme', el.dataset.valeur); appliquerTheme(); rendre(true); };
 function appliquerTheme() {
@@ -44,6 +46,18 @@ S.clientId = el => {
 A.connecterOneDrive = () => OneDrive.connecter();
 A.deconnecterOneDrive = () => { OneDrive.deconnecter(); Synchro.reinitialiser(); Object.assign(etatSync, { message: 'Déconnecté de OneDrive : les données restent sur cet appareil', erreur: false }); rendre(true); };
 A.synchroniser = () => synchroniser(null, false);
+ECRANS.apres_reglages = () => {
+  if (!window.caches) return;
+  caches.keys().then(k => { const v = k.find(n => n.startsWith('gestionimmo-')); const z = $('#version-appli'); if (z) z.textContent = v ? v.replace('gestionimmo-', '') : 'installation en cours'; });
+};
+A.forcerMiseAJour = () => confirmer('Forcer la mise à jour ?', "L'application va se recharger depuis internet. Vos données, photos et documents restent sur l'appareil.", async () => {
+  if (!navigator.onLine) return annonce('Pas de connexion internet');
+  try {
+    if (window.caches) for (const k of await caches.keys()) await caches.delete(k);
+    if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
+  } catch (e) { /* on recharge quand même */ }
+  location.reload();
+}, 'Mettre à jour');
 A.sauverBailleur = () => { const v = valeurs($('#form-bailleur')); R.set('bailleur_nom', v.nom.trim()); R.set('bailleur_adresse', v.adresse.trim()); annonce('Identité du bailleur enregistrée'); };
 A.exporter = () => {
   const blob = new Blob([JSON.stringify(Donnees.exporter(), null, 2)], { type: 'application/json' });
@@ -197,5 +211,12 @@ A.pdfEdl = async () => {
   rendre();
   if (OneDrive.connecte) synchroniser(null, true);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && OneDrive.connecte) synchroniser(null, true); });
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) {
+    // Mise à jour : recherche à chaque retour dans l'application, puis rechargement dès que la nouvelle version est installée
+    const avaitVersion = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (avaitVersion && !window.__recharge) { window.__recharge = true; location.reload(); } });
+    navigator.serviceWorker.register('sw.js').then(reg => {
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+    }).catch(() => {});
+  }
 })();
