@@ -1,7 +1,7 @@
 /* GestionImmo — fonctionnement hors ligne : l'application est mise en cache, OneDrive reste en ligne. */
-const CACHE = 'gestionimmo-v4';
+const CACHE = 'gestionimmo-v6';
 const FICHIERS = ['./', 'index.html', 'styles.css', 'manifest.webmanifest', 'logique.js', 'donnees.js', 'onedrive.js', 'noyau.js',
-  'ecrans-biens.js', 'ecrans-locations.js', 'ecrans-contrat.js', 'reglages.js', 'bricolage-600.woff2', 'bricolage-700.woff2',
+  'ecrans-biens.js', 'ecrans-locations.js', 'ecrans-contrat.js', 'ecrans-caution.js', 'complements.js', 'reglages.js', 'bricolage-600.woff2', 'bricolage-700.woff2',
   'icone-192.png', 'icone-512.png', 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FICHIERS)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {

@@ -163,7 +163,7 @@ img.plein { width: 100%; max-height: 75vh; object-fit: contain; display: block; 
 .segments button + button { border-left: 1px solid var(--contour-fort); }
 .segments button.choisi { background: var(--secondaire-c); font-weight: 600; }
 .case { display: flex; align-items: center; gap: 10px; padding: 8px 0; cursor: pointer; }
-.case input { width: 20px; height: 20px; accent-color: var(--primaire); }
+.case input { flex: none; width: 20px; height: 20px; accent-color: var(--primaire); }
 .interrupteur { display: flex; align-items: center; gap: 12px; cursor: pointer; }
 .interrupteur span { flex: 1; display: flex; flex-direction: column; } .interrupteur small { color: var(--texte-2); font-size: 13px; }
 .interrupteur input { width: 48px; height: 28px; accent-color: var(--primaire); }

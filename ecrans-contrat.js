@@ -69,9 +69,11 @@ const CT = {
     'Acte de cautionnement',
     'Grille de vétusté'
   ],
-  cle: id => 'contrat_bail_' + id,
-  lire(id) { try { return JSON.parse(R.get(this.cle(id), '{}')) || {}; } catch (e) { return {}; } },
-  ecrire(id, o) { R.set(this.cle(id), JSON.stringify(o)); }
+  // Pièce du lot correspondant à chaque annexe (pour signaler celles déjà jointes au lot)
+  PIECE_ANNEXE: { 0: "Notice d'information", 1: 'DPE', 2: 'Constat plomb (CREP)', 3: 'Diagnostic amiante', 4: 'Diagnostic électricité',
+    5: 'Diagnostic gaz', 6: 'État des risques et pollutions', 7: 'Diagnostic bruit', 8: 'Règlement de copropriété' },
+  lire: id => Complements.lire('contrats', id),
+  ecrire: (id, o) => Complements.ecrire('contrats', id, o)
 };
 
 /** Contrat complet du bail : données de l'application + compléments enregistrés (ou valeurs proposées). */
@@ -95,9 +97,11 @@ function contratDuBail(b) {
     travaux: '', honoraires: '', conditions: '',
     annexes: null, lieu: '', dateSignature: L.dateFr(Date.now()), exemplaires: ''
   };
+  const cau = Complements.lire('cautions', b.id);
+  if (cau.nom) propose.garant = [`${cau.prenom || ''} ${cau.nom}`.trim(), (cau.adresse || '').replace(/\s*\n\s*/g, ', ')].filter(Boolean).join(', ');
   const c = Object.assign(propose, CT.lire(b.id));
   if (!Array.isArray(c.annexes)) {
-    c.annexes = CT.ANNEXES.filter((a, i) => [0, 1, 6, 9].includes(i) || (i === 2 && c.periode === 'Avant 1949') || (i === 8 && c.regime === 'Copropriété'));
+    c.annexes = CT.ANNEXES.filter((a, i) => [0, 1, 6, 9].includes(i) || (i === 2 && c.periode === 'Avant 1949') || (i === 8 && c.regime === 'Copropriété') || (i === 10 && !!cau.nom));
   }
   return { c, lot, bien, loc };
 }
@@ -125,6 +129,7 @@ function alertesContrat(b, c) {
   if (L.versNombre(c.complementLoyer) > 0 && (c.dpe === 'F' || c.dpe === 'G')) a.push("Aucun complément de loyer n'est permis pour un logement classé F ou G.");
   const j = parseInt(c.jourPaiement, 10); if (!(j >= 1 && j <= 31)) a.push('Le jour de paiement doit être compris entre 1 et 31.');
   if (L.parseDate(c.dateSignature) === null) a.push('Date de signature invalide (jj/mm/aaaa).');
+  a.push(...alertesPiecesLot(b.lotId, L.parseDate(c.dateSignature) || Date.now()));
   return a;
 }
 
@@ -140,6 +145,7 @@ function premiereEcheance(b) {
 ECRANS.contrat = id => {
   const b = Donnees.get('baux', id); if (!b) return ECRANS.baux();
   const { c, lot, loc } = contratDuBail(b), bl = bailleur(), al = alertesContrat(b, c);
+  const piecesLot = new Set(Complements.pieces('lot', b.lotId).map(p => p.type));
   const p = (champNom, options) => puces('choixContrat', options, c[champNom], `data-champ="${champNom}"`);
   const bascule = (nom, titre, aide) => `<label class="interrupteur"><span><b>${esc(titre)}</b><small>${esc(aide)}</small></span>
     <input type="checkbox" name="${nom}" data-change="basculeContrat" ${c[nom] ? 'checked' : ''}></label>`;
@@ -198,12 +204,16 @@ ECRANS.contrat = id => {
       champ('honoraires', 'Honoraires de location (vide : location sans intermédiaire)', c.honoraires, { multi: true }) +
       champ('conditions', 'Autres conditions particulières', c.conditions, { multi: true }))}
 
-    ${section('Annexes')}${groupe(CT.ANNEXES.map((a, i) => `<label class="case"><input type="checkbox" name="annexe_${i}" ${c.annexes.includes(a) ? 'checked' : ''}> ${esc(a)}</label>`).join(''))}
+    ${section('Annexes')}${groupe(CT.ANNEXES.map((a, i) => {
+      const joint = CT.PIECE_ANNEXE[i] ? piecesLot.has(CT.PIECE_ANNEXE[i]) : (i === 10 ? !!Complements.lire('cautions', b.id).nom : false);
+      return `<label class="case"><input type="checkbox" name="annexe_${i}" ${c.annexes.includes(a) ? 'checked' : ''}> <span>${esc(a)}${joint ? ` <small class="vert">${i === 10 ? '(acte saisi)' : '(joint au lot)'}</small>` : ''}</span></label>`;
+    }).join('') + `<p class="discret petit">Les diagnostics et la notice se joignent dans la <a href="#/lot-form/${lot ? lot.bienId : 0}/${b.lotId}">fiche du lot</a>.</p>`)}
 
     ${section('Signature')}${groupe(`<div class="deux">${champ('lieu', 'Fait à', c.lieu)}${champ('dateSignature', 'Le (jj/mm/aaaa)', c.dateSignature)}</div>` +
       champ('exemplaires', 'Nombre d\'exemplaires', c.exemplaires, { mode: 'numeric', aide: 'Vide : un par partie (bailleur + locataires).' }))}
     </div>
-    <p class="discret petit">Saisie enregistrée automatiquement sur cet appareil. Joignez au contrat les annexes cochées, puis faites parapher chaque page et signer les deux parties.</p>
+    ${blocSignature(id, DOC_CONTRAT)}
+    <p class="discret petit">Saisie enregistrée automatiquement et synchronisée avec OneDrive. Joignez au contrat les annexes cochées, faites parapher chaque page et signer les parties, puis joignez ici la version signée.</p>
     ${enregistrer('pdfContrat', 'Générer le bail (PDF)')}</div>`;
 };
 const blocAlertes = al => al.length ? `<div class="bandeau alerte"><p>À vérifier avant signature :</p><ul>${al.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : '<div class="bandeau positif">Toutes les mentions obligatoires sont renseignées.</div>';
@@ -216,6 +226,7 @@ function sauverContrat() {
   const v = valeurs(f), c = CT.lire(b.id);
   Object.keys(v).forEach(k => { if (!k.startsWith('annexe_')) c[k] = v[k]; });
   c.annexes = CT.ANNEXES.filter((a, i) => v['annexe_' + i]);
+  delete c.dateSignatureRecue;
   CT.ecrire(b.id, c);
   const z = $('#alertes-contrat'); if (z) z.innerHTML = blocAlertes(alertesContrat(b, contratDuBail(b).c));
 }
@@ -224,8 +235,8 @@ S.basculeContrat = () => { sauverContrat(); rendre(true); };
 A.choixContrat = el => {
   const b = bailDuContrat(), nom = el.dataset.champ;
   sauverContrat();
-  const c = CT.lire(b.id); c[nom] = el.dataset.valeur; CT.ecrire(b.id, c);
-  rendre(true);
+  const c = CT.lire(b.id); c[nom] = el.dataset.valeur;
+  CT.ecrire(b.id, c).then(() => rendre(true));
 };
 
 // ======================= PDF =======================
@@ -406,5 +417,8 @@ A.pdfContrat = async () => {
     doc.text(txt(`Paraphes : ............   Page ${i} / ${n}`), LARG - M, HAUT - 30, { align: 'right' });
     doc.setTextColor(0);
   }
-  await partagerPdf(doc, `bail-${nomComplet(loc)}-${L.dateFr(b.dateDebut).split('/').reverse().join('-')}.pdf`.replace(/[^A-Za-z0-9.-]/g, '_'));
+  const nomPdf = `bail-${nomComplet(loc)}-${L.dateFr(b.dateDebut).split('/').reverse().join('-')}.pdf`.replace(/[^A-Za-z0-9.-]/g, '_');
+  await Complements.enregistrerGenere(b.id, DOC_CONTRAT, doc.output('blob'), nomPdf);
+  rendre(true);
+  await partagerPdf(doc, nomPdf);
 };

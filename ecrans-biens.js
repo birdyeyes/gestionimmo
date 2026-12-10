@@ -287,6 +287,8 @@ ECRANS['lot-form'] = (bienId, lotId) => {
       `<p class="etiquette">Type</p>${puces('typeLot', [...L.TYPES_LOT, 'Autre'], autre ? 'Autre' : etat.typeLot)}` +
       (autre ? champ('typeAutre', 'Autre type', etat.typeLot === 'Autre' ? '' : etat.typeLot) : '') +
       `<div class="deux">${nombre('surface', 'Surface', l.surface, 'm²')}${champ('etage', 'Étage', l.etage)}</div>`)}</div>
+    ${section('Documents du lot')}
+    ${lotId ? blocPieces('lot', lotId) : '<p class="discret">Enregistrez d\'abord le lot : vous pourrez ensuite joindre le DPE, la notice d\'information, l\'état des risques et le règlement de copropriété.</p>'}
     ${enregistrer('sauverLot')}</div>`;
 };
 A.typeLot = el => { const g = valeurs($('#form-lot')); etat.typeLot = el.dataset.valeur; rendre(true); ['nom', 'surface', 'etage'].forEach(k => document.querySelector(`[name="${k}"]`).value = g[k]); };
